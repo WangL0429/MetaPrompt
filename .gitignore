@@ -9,6 +9,7 @@ __pycache__/
 
 # Datasets and outputs
 /datasets/
+/runs/
 /result_model_files/
 checkpoints/
 lightning_logs/
