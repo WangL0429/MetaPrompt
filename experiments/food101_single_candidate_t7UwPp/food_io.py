@@ -17,8 +17,8 @@ from clip.datamodules.missing_schedule import make_schedule
 from pool import Capture, projectors
 
 JOB = Path(os.environ.get("FOOD_JOB", Path(__file__).resolve().parent))
-DATA = Path("/disk1/longw/Datasets/food101")
-GRID = Path("/disk1/longw/work/mm_sota/missing_grid_20261110/masks/food101")
+DATA = Path(os.environ.get("METAPROMPT_DATA", Path("/disk1/longw/Datasets/food101")))
+GRID = Path(os.environ.get("METAPROMPT_MASKS", Path("/disk1/longw/work/mm_sota/missing_grid_20261110/masks/food101")))
 CASES = [(direction, rate) for direction in ("text", "image", "both") for rate in (50,70,90)]
 SEEDS = (42, 2026, 3407)
 

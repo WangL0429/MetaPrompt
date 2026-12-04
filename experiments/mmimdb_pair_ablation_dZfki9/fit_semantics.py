@@ -4,6 +4,7 @@ import json
 import math
 import sys
 import time
+from experiments.pure_state.support import pure_support_enabled, support_masks
 import numpy as np
 import torch
 from torch import nn
@@ -140,7 +141,7 @@ def fit(k, *, paired_supervision=True):
         history=prev["history"]
     for epoch in range(len(history)+1,EPOCHS+1):
         tic=time.monotonic()
-        agg=np.zeros(6)
+        agg=np.zeros(5 if pure_support_enabled() else 6)
         counts=np.zeros(3,dtype=int)
         perm=np.random.default_rng(1000+epoch).permutation(len(rows))
         for b,batch in enumerate(np.array_split(perm,STEPS)):
@@ -149,6 +150,7 @@ def fit(k, *, paired_supervision=True):
             rng=np.random.default_rng([seed,0])
             support,router=support_router(rows,groups,batch,rng)
             sm=masks(len(support),rate,rng); rm=masks(len(router),rate,rng)
+            sm = support_masks(sm, "candidate")
             mix=tp.new_tensor([1-rate,rate/2,rate/2])
             den=(mix@pred+population).clamp_min(1e-5)
             stats=((mix@tp)/den,den)

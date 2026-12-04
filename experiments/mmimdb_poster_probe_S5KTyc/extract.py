@@ -16,7 +16,9 @@ def extract():
     torch.set_num_threads(2)
     torch.backends.cuda.matmul.allow_tf32=False
     net,ck=load(REF/'selected.ckpt')
-    assert ck['cross_second_meta']['epoch']==6
+    import json
+    selected = json.loads((REF/'selection.json').read_text())['best_epoch']
+    assert ck.get('cross_second_meta', {}).get('epoch', 0) == selected
     cfg=ck['hyper_parameters']['config']
     net.cuda().eval().requires_grad_(False)
     w=net.mmimdb_classifier.weight.detach().float().cpu()

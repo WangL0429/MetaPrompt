@@ -1,4 +1,5 @@
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -9,7 +10,8 @@ JOB = Path(__file__).resolve().parent
 ROOT = JOB.parents[1]
 PREV = ROOT / "experiments/mmimdb_curriculum_20261119"
 WEIGHTS = PREV / "checkpoints/curriculum_seed0/version_0/checkpoints"
-CKPT = {"best": next(WEIGHTS.glob("epoch=*.ckpt")), "last": WEIGHTS / "last.ckpt"}
+CKPT = {"best": (Path(os.environ["METAPROMPT_INITIAL"]) if "METAPROMPT_INITIAL" in os.environ
+                 else next(WEIGHTS.glob("epoch=*.ckpt"))), "last": WEIGHTS / "last.ckpt"}
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(PREV))
 from evaluate_mmimdb import DATA

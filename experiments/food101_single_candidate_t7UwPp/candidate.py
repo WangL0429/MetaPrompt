@@ -9,6 +9,7 @@ from torch.func import functional_call
 from food_io import (Food, JOB, condition_masks, csv_out, encode, extra_indices, grid, load_native,
                      make_schedule, mix_masks, save, setup)
 from meta_weights import choose_weights
+from experiments.pure_state.support import support_masks
 from predictor import SemanticPredictor
 
 EPOCHS, BATCH = 20,512
@@ -41,6 +42,7 @@ def update(gen,named,opt,d,batch,rate,seed,w):
     extra=extra_indices(len(d["y"]),batch,40,rng)
     support,router=torch.as_tensor(extra[:16],device="cuda"),torch.as_tensor(extra[16:],device="cuda")
     sm,rm=mix_masks(16,rate,rng),mix_masks(24,rate,rng)
+    sm = support_masks(sm, "candidate")
     params=tuple(named.values())
     directions=[]
     for m in sm:

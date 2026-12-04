@@ -18,8 +18,8 @@ from pool import Capture, projectors
 from single_label import BINARY, N_CLASSES, PRIMARY, TASK, decision, head, measure
 
 JOB = Path(os.environ.get("FOOD_JOB", Path(__file__).resolve().parent))
-DATA = Path("/disk1/longw/Datasets") / TASK
-GRID = Path("/disk1/longw/work/mm_sota/missing_grid_20261110/masks") / TASK
+DATA = Path(os.environ.get("METAPROMPT_DATA", Path("/disk1/longw/Datasets") / TASK))
+GRID = Path(os.environ.get("METAPROMPT_MASKS", Path("/disk1/longw/work/mm_sota/missing_grid_20261110/masks") / TASK))
 CASES = [(direction, rate) for direction in ("text", "image", "both") for rate in (50,70,90)]
 SEEDS = (42, 2026, 3407)
 

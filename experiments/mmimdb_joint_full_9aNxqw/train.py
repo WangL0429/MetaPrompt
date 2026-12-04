@@ -5,6 +5,7 @@ import os
 import time
 from pathlib import Path
 
+from experiments.pure_state.support import support_masks
 import numpy as np
 import torch
 import torch.distributed as dist
@@ -126,6 +127,7 @@ def joint(net,names,params,data,idx,rate,rng):
     support_data=data.batch(support)
     router_data=data.batch(router)
     sm=masks(len(support),rate,rng)
+    sm = support_masks(sm, "prompt")
     rm=masks(len(router),rate,rng)
     stats=data.population_stats(rate)
     # Use identical attention arithmetic in both support passes.

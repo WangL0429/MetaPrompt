@@ -112,7 +112,8 @@ def main():
     write_csv('calibration.csv',chooser)
     dev=d['dev']['val']
     base,pure=metrics(dev,d['w'],d['b'])
-    archived=json.loads((REF/'selection.json').read_text())['history'][6]['grid']
+    record = json.loads((REF/'selection.json').read_text())
+    archived = record['history'][record['best_epoch']]['grid']
     assert max(abs(a-b) for a,b in zip(base,archived))<.015
     results=[row('original',0,0,0,base,pure,base)]
     best=results[0]

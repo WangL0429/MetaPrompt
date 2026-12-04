@@ -8,6 +8,9 @@ SIMPLEX = np.array([UNIFORM, *([a/20, b/20, (20-a-b)/20]
 def choose_weights(query_deltas):
     """Rows are support update directions; columns are held-out query conditions."""
     change = np.asarray(query_deltas, dtype=float)
+    if change.shape == (2, 3):
+        from experiments.pure_state.support import candidate_weights
+        return candidate_weights(change)
     if change.shape != (3,3) or not np.isfinite(change).all():
         raise ValueError("Expected nine finite query loss changes")
     scale = max(abs(change).max(), 1e-8)

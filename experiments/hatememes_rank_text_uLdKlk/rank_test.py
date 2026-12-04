@@ -1,4 +1,5 @@
 """Test only the locked validation choice against the two archived ablations."""
+import argparse
 import json
 
 import numpy as np
@@ -39,10 +40,10 @@ def paired_intervals(scores,y,masks,draws=1000):
 
 
 @torch.inference_mode()
-def main():
+def main(replication=False):
     setup()
     selection=json.loads((OUT/"selection.json").read_text())
-    if selection["selected"]["step"]==0:
+    if selection["selected"]["step"]==0 and not replication:
         print("Original candidate retained on validation; no new test evaluation.")
         return
     old,new=load_model(SOURCE),load_model(OUT/"selected.ckpt")
@@ -68,16 +69,19 @@ def main():
             expected=states["ranked"][0][torch.arange(len(tk)),mode.cpu()]
             torch.testing.assert_close(mixed.cpu(),expected,atol=.025,rtol=.01)
     z={k:torch.cat(v) for k,v in states.items()}
+    if selection["selected"]["step"]==0:
+        torch.testing.assert_close(z["ranked"],z["candidate"],atol=0,rtol=0)
     rows,per=[],[]
     summary={"pure":{},"mean9":{},"n":len(ds),"seed":0}
     for metric in ("auroc","acc"):
         all_scores={k:grid(v,ds.labels,masks,metric) for k,v in z.items()}
         out={k:float(np.mean(list(g[0].values()))) for k,g in all_scores.items()}
         summary["mean9"][metric]=out
-        archived=json.loads((JOB/"results.json").read_text())
-        suf="_acc" if metric=="acc" else ""
-        for k,field in (("raw","mean9"),("candidate","mean9_without_readout")):
-            assert abs(out[k]-archived[field+suf])<.001,(k,out,archived)
+        if not replication:
+            archived=json.loads((JOB/"results.json").read_text())
+            suf="_acc" if metric=="acc" else ""
+            for k,field in (("raw","mean9"),("candidate","mean9_without_readout")):
+                assert abs(out[k]-archived[field+suf])<.001,(k,out,archived)
         summary["pure"][metric]={k:[measure(v[:,s],ds.labels,metric) for s in range(3)] for k,v in z.items()}
         for m,r in CASES:
             vals={k:g[0][f"{m}_{r}"] for k,g in all_scores.items()}
@@ -93,4 +97,6 @@ def main():
 
 
 if __name__=="__main__":
-    main()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--replication",action="store_true",help="Test both arms together, including zero-step selections")
+    main(parser.parse_args().replication)

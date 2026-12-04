@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from torch.utils.data import DataLoader
 from torchmetrics.functional.classification import multilabel_f1_score
 
 GRID = Path("/disk1/longw/work/mm_sota/missing_grid_20261110")
-DATA = Path("/disk1/longw/Datasets/mmimdb")
+DATA = Path(os.environ.get("METAPROMPT_DATA", "/disk1/longw/Datasets/mmimdb"))
 SEEDS = (42, 2026, 3407)
 RATES = (50, 70, 90)
 MODES = ("both", "image", "text")
@@ -23,7 +24,7 @@ def load_test_masks(ids, modes, rates):
     for mode in modes:
         for rate in rates:
             for seed in SEEDS:
-                path = GRID / "masks" / "mmimdb" / f"{mode}_{rate}" / f"seed_{seed}.jsonl"
+                path = Path(os.environ.get("METAPROMPT_MASKS", GRID / "masks" / "mmimdb")) / f"{mode}_{rate}" / f"seed_{seed}.jsonl"
                 by_id = {}
                 for line in path.read_text().splitlines():
                     row = json.loads(line)

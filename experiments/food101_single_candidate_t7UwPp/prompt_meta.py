@@ -10,6 +10,7 @@ from torch.utils.data import DataLoader
 from food_io import (Food, JOB, condition_masks, encode, extra_indices, grid, load_native, make_schedule,
                      mix_masks, output, save, setup, warm_checkpoint)
 from meta_weights import choose_weights
+from experiments.pure_state.support import support_masks
 from rule import flat, unit, curvature
 
 EPOCHS, BATCH, SUP, ROUTER = 20, 256, 8, 12
@@ -46,6 +47,7 @@ def step(net, named, batch, refs, rate, rng):
     n = len(im)-SUP-ROUTER
     sup = (im[n:n+SUP],tok[n:n+SUP],y[n:n+SUP])
     sm = mix_masks(SUP,rate,rng)
+    sm = support_masks(sm, "prompt")
     rm = mix_masks(ROUTER,rate,rng)
     names, params = zip(*named)
     def route(fast):

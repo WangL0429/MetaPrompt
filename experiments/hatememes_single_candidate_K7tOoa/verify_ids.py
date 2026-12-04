@@ -1,11 +1,12 @@
 """Recover the Arrow row IDs from the source split manifests, verifying all rows."""
 import csv
 import json
+import os
 from pathlib import Path
 
 import pyarrow as pa
 
-DATA = Path("/disk1/longw/Datasets/hatememes")
+DATA = Path(os.environ.get("METAPROMPT_DATA", "/disk1/longw/Datasets/hatememes"))
 
 
 def main():

@@ -2,6 +2,7 @@
 import csv
 import json
 import pickle
+from experiments.pure_state.support import pure_support_enabled
 import sys
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from torch.utils.data import DataLoader, Subset
 
 JOB = Path(__file__).resolve().parent
 EXP = JOB / "pipeline/experiments"
-ARCHIVE = JOB.parent
+ARCHIVE = EXP if pure_support_enabled() else JOB.parent
 SEM = EXP / "mmimdb_pair_ablation_dZfki9"
 DIAG = ARCHIVE / "mmimdb_projection_diagnosis_Vnn3On"
 MATCH = ARCHIVE / "mmimdb_matched_probe_obZdDo"
@@ -23,7 +24,7 @@ from probe_fit import fit
 from replay_readout import forward, load_readout, paired_intervals, score_counts
 
 SOURCE = SEM / "k1/text90.ckpt"
-DEPLOY = JOB / "raw_readout_seed1.ckpt"
+DEPLOY = JOB / ("selected.ckpt" if pure_support_enabled() else "raw_readout_seed1.ckpt")
 MASK_SEEDS = (42, 2026, 3407)
 
 
@@ -68,7 +69,7 @@ def train():
     setup()
     meta = metadata()
     net, checkpoint = load(SOURCE)
-    assert checkpoint["hyper_parameters"]["config"]["seed"] == 1
+    assert checkpoint["hyper_parameters"]["config"]["seed"] == (0 if pure_support_enabled() else 1)
     assert checkpoint["semantic_predictor"]["semantic_weight"] == 0
     net.cuda().eval().requires_grad_(False)
     tr, dev = meta["train"], meta["dev"]
@@ -104,8 +105,6 @@ def test():
     verify_data(ds, info)
     rows = info["rows"]
     y = info["labels"][rows]
-    with (DIAG / "per_mask.csv").open() as stream:
-        ref = {(r["mode"], int(r["rate"]), int(r["seed"])): r for r in csv.DictReader(stream)}
     masks = load_test_masks(info["ids"], ("text", "both", "image"), (50, 70, 90))
     candidate, replay = [], []
     for step, (image, texts) in enumerate(DataLoader(ds, batch_size=64, num_workers=5, pin_memory=True)):
@@ -129,6 +128,23 @@ def test():
     assert len(deployed) == len(rows) == 16120
     idx = np.arange(len(rows))
     per_mask, grid = [], []
+    if pure_support_enabled():
+        for (mode, rate, seed), mask in masks.items():
+            states = mask.numpy()[rows]
+            per_mask.append(dict(mode=mode, rate=rate, mask_seed=seed,
+                                 macro_f1=float(score_counts(y, deployed[idx, states])),
+                                 without_readout=float(score_counts(y, base[idx, states]))))
+        for mode in ("text", "image", "both"):
+            for rate in (50, 70, 90):
+                group = [r for r in per_mask if (r["mode"], r["rate"]) == (mode, rate)]
+                assert len(group) == len(MASK_SEEDS)
+                grid.append(dict(mode=mode, rate=rate,
+                                 macro_f1=float(np.mean([r["macro_f1"] for r in group]))))
+        csv_out(JOB / "per_mask.csv", per_mask)
+        csv_out(JOB / "test_grid.csv", grid)
+        return
+    with (DIAG / "per_mask.csv").open() as stream:
+        ref = {(r["mode"], int(r["rate"]), int(r["seed"])): r for r in csv.DictReader(stream)}
     high = {k: [] for k in ("replay", "main", "dpl")}
     with np.load(MATCH / "dpl.npz") as f:
         poster, complete = f["test_pred"][rows], f["complete_pred"]
